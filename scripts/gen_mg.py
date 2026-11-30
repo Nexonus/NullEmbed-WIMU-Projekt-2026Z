@@ -9,9 +9,8 @@ import soundfile as sf
 import torch
 from transformers import AutoProcessor, MusicgenForConditionalGeneration
  
-from gen_sweep import load_prompts
- 
- 
+from common import load_prompts
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="facebook/musicgen-small")
