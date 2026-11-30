@@ -15,6 +15,14 @@ MODELS = {
     # the base version to avoid the baked post-training CFG for our audio generator.
     "sa3-medium-base": dict(repo="stabilityai/stable-audio-3-medium-base", steps=50, sampler=None, fn="generate_diffusion_cond_inpaint", seconds_start=False, variable_length=True),
 }
+
+# Inital results for this setup - model is more sensitive to bare tags, but additionally it's more likelly to make a better prediction if it's witch house or witch-house. Worse reults for 'witchhouse'
+# The descriptive setup gives doesn't give as good results here. Even in terms of human listener it's not as good as it could have been.
+
+#----------------------------
+"""
+# OLD PROMPTS:
+
 BASE = "heavy sub bass, dark detuned synth, cavernous reverb, moody electronic, trap hi-hats"
 
 PROMPTS = [
@@ -36,13 +44,15 @@ PROMPTS = [
     ("wh2_k2", "music", "known_genre", "vaporwave"),
     ("wh2_c1", "music", "control", "bright acoustic marimba and flute"),
 ]
- 
-def load_prompts(path):
-    if not path:
-        return PROMPTS
-    df = pd.read_csv(path)  # columns: id,domain,specificity,prompt
-    return list(df[["id", "domain", "specificity", "prompt"]].itertuples(index=False, name=None))
- 
+"""
+if "load_prompts" not in globals():
+    def load_prompts(path=None):
+        if not path:
+            return list(PROMPTS)
+        import pandas as pd
+        df = pd.read_csv(path)
+        return list(df[["id", "domain", "specificity", "prompt"]].itertuples(index=False, name=None))
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=MODELS, default="sao")

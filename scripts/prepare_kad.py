@@ -1,14 +1,15 @@
 
-import argparse, glob, json, os, random, subprocess
+
+import argparse, glob, json, os, random, shutil, subprocess
  
 import numpy as np
 import pandas as pd
 import soundfile as sf
  
-SR = 24000
+SR = 24000                      # MERT input rate
 EXTS = (".mp3", ".ogg", ".wav", ".flac")
-TARGET_DB = -23.0
-MIN_RMS = 1e-3
+TARGET_DB = -23.0               # RMS level for every clip
+MIN_RMS = 1e-3                  # skip near-silent windows (~ -60 dBFS)
  
  
 def load_mono(path):
@@ -50,7 +51,7 @@ def cut_windows(x, win):
  
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--real", required=True, help="dir with extracted real tracks")
+    ap.add_argument("--real", default=None, help="dir with extracted real tracks (not needed with --ref-from)")
     ap.add_argument("--manifest", required=True, help="generation manifest.csv")
     ap.add_argument("--win", type=int, required=True, help="clip length in seconds (10 or 30)")
     ap.add_argument("--out", required=True)
@@ -65,35 +66,67 @@ def main():
     ap.add_argument("--all-cfg", action="store_true",
                     help="also write each group pooled over all cfgs (..._cfgALL), "
                          "for stable group-vs-group comparisons")
+    ap.add_argument("--min-clips", type=int, default=0,
+                    help="drop per-cfg groups with fewer clips than this (cfgALL groups are kept); "
+                         "saves disk and time. Use with --all-cfg")
+    ap.add_argument("--ref-from", default=None,
+                    help="reuse ref_A / ref_B (and their cached embeddings) from an earlier --out dir "
+                         "instead of decoding and cutting the real tracks again. Saves disk and time, "
+                         "and guarantees both models are compared against the identical reference")
+    ap.add_argument("--cleanup", action="store_true",
+                    help="after each generated group is scored, delete its folder (wavs + kadtk's "
+                         "convert/ and embeddings/ copies). Results stay in csv/ and kad_summary.csv")
+    ap.add_argument("--by-prompt", action="store_true",
+                    help="also write one pooled-over-cfg group per prompt_id (..._P-<id>_cfgALL)")
+    ap.add_argument("--only-by-prompt", action="store_true",
+                    help="write ONLY the per-prompt groups (implies --by-prompt)")
     ap.add_argument("--kadtk", default="kadtk", help="path to the kadtk executable")
     ap.add_argument("--run", action="store_true", help="also call kadtk")
     ap.add_argument("--model", default="MERT-v1-95M-6",
                     help="kadtk model name; check the README for valid layers")
     args = ap.parse_args()
- 
-    tracks = collect_real(args.real)
-    decoded = {p: load_mono(p) for p in tracks}
-    durs = sorted((len(x) / SR, os.path.basename(p)) for p, x in decoded.items())
-    for (d1, n1), (d2, n2) in zip(durs, durs[1:]):
-        if abs(d1 - d2) < 0.5:
-            print(f"WARNING similar duration ({d1:.1f}s vs {d2:.1f}s): {n1} / {n2} - possible duplicate?")
- 
-    order = sorted(tracks)
-    random.Random(args.seed).shuffle(order)
-    half = len(order) // 2
-    split = {"A": order[:half], "B": order[half:]}
+    if not args.ref_from and not args.real:
+        ap.error("--real is required unless --ref-from is given")
+    csv_dir = os.path.join(args.out, "csv")
+    if args.run and os.path.isdir(csv_dir) and os.listdir(csv_dir):
+        ap.error(f"{csv_dir} already has results; use a new --out folder")
     os.makedirs(args.out, exist_ok=True)
-    json.dump({k: [os.path.basename(p) for p in v] for k, v in split.items()},
-              open(os.path.join(args.out, "split.json"), "w"), indent=1)
+    json.dump(vars(args), open(os.path.join(args.out, "run_args.json"), "w"), indent=1)
+    
+    os.makedirs(args.out, exist_ok=True)
+    if args.ref_from:
+        ref_A = os.path.join(args.ref_from, "ref_A")
+        ref_B = os.path.join(args.ref_from, "ref_B")
+        for d in (ref_A, ref_B):
+            assert os.path.isdir(d), f"--ref-from: {d} not found"
+        print(f"reusing reference windows from {args.ref_from} "
+              f"(A: {len(glob.glob(os.path.join(ref_A, '*.wav')))} windows, "
+              f"B: {len(glob.glob(os.path.join(ref_B, '*.wav')))} windows)")
+    else:
+        ref_A, ref_B = os.path.join(args.out, "ref_A"), os.path.join(args.out, "ref_B")
+        tracks = collect_real(args.real)
+        decoded = {p: load_mono(p) for p in tracks}
+        durs = sorted((len(x) / SR, os.path.basename(p)) for p, x in decoded.items())
+        for (d1, n1), (d2, n2) in zip(durs, durs[1:]):
+            if abs(d1 - d2) < 0.5:
+                print(f"WARNING similar duration ({d1:.1f}s vs {d2:.1f}s): {n1} / {n2} - possible duplicate?")
  
-    for name, plist in split.items():
-        n = 0
-        for p in plist:
-            for j, seg in enumerate(cut_windows(decoded[p], args.win)):
-                stem = os.path.splitext(os.path.basename(p))[0][:40].replace(" ", "_")
-                write(os.path.join(args.out, f"ref_{name}", f"{stem}_w{j:03d}.wav"), seg)
-                n += 1
-        print(f"ref_{name}: {len(plist)} tracks -> {n} windows of {args.win}s")
+        order = sorted(tracks)
+        random.Random(args.seed).shuffle(order)
+        half = len(order) // 2
+        split = {"A": order[:half], "B": order[half:]}
+        os.makedirs(args.out, exist_ok=True)
+        json.dump({k: [os.path.basename(p) for p in v] for k, v in split.items()},
+                  open(os.path.join(args.out, "split.json"), "w"), indent=1)
+ 
+        for name, plist in split.items():
+            n = 0
+            for p in plist:
+                for j, seg in enumerate(cut_windows(decoded[p], args.win)):
+                    stem = os.path.splitext(os.path.basename(p))[0][:40].replace(" ", "_")
+                    write(os.path.join(args.out, f"ref_{name}", f"{stem}_w{j:03d}.wav"), seg)
+                    n += 1
+            print(f"ref_{name}: {len(plist)} tracks -> {n} windows of {args.win}s")
  
     df = pd.read_csv(args.manifest)
     if args.regime != "all" and "regime" in df:
@@ -126,19 +159,28 @@ def main():
                   if r["specificity"] in ss]
         if args.all_cfg:
             names += [n.rsplit("_cfg", 1)[0] + "_cfgALL" for n in list(names)]
+        if args.by_prompt or args.only_by_prompt:
+            pn = f"{regime}_P-{r['prompt_id']}_cfgALL"
+            names = [pn] if args.only_by_prompt else names + [pn]
         for g in names:
             write(os.path.join(args.out, "gen", g, os.path.basename(src)), x)
             groups[g] = groups.get(g, 0) + 1
     if missing:
         print(f"WARNING: {missing} manifest rows had no wav file (check --gen-dir)")
+    if args.min_clips:
+        small = [g for g, n in groups.items() if n < args.min_clips and not g.endswith("_cfgALL")]
+        for g in small:
+            shutil.rmtree(os.path.join(args.out, "gen", g), ignore_errors=True)
+            del groups[g]
+        print(f"dropped {len(small)} per-cfg groups with < {args.min_clips} clips")
     for g, n in sorted(groups.items()):
         flag = "   <-- too few clips for a stable KAD, pool or add seeds" if n < 16 else ""
         print(f"gen group {g}: {n} clips{flag}")
  
     if args.run:
-        ref = os.path.join(args.out, "ref_A")
+        ref = ref_A
         os.makedirs(os.path.join(args.out, "csv"), exist_ok=True)
-        jobs = [("floor_B_vs_A", os.path.join(args.out, "ref_B"))]
+        jobs = [("floor_B_vs_A", ref_B)]
         jobs += [(g, os.path.join(args.out, "gen", g)) for g in sorted(groups)]
         tables = []
         for name, target in jobs:
@@ -148,6 +190,8 @@ def main():
                 t = pd.read_csv(csv)
                 t.insert(0, "group", name)
                 tables.append(t)
+            if args.cleanup and name != "floor_B_vs_A":
+                shutil.rmtree(target, ignore_errors=True)
         if tables:
             pd.concat(tables).to_csv(os.path.join(args.out, "kad_summary.csv"), index=False)
             print("wrote", os.path.join(args.out, "kad_summary.csv"))

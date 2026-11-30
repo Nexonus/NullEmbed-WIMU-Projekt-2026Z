@@ -10,10 +10,10 @@ import soundfile as sf
 import torch
 from stable_audio_3 import StableAudioModel
  
-from gen_sweep import PROMPTS, load_prompts
+from gen_sweep import load_prompts
  
-CKPTS = {"music": ("small-music-base"),
-         "sfx": ("small-sfx-base")}
+CKPTS = {"music": ("small-music-base", "small-music"),
+         "sfx": ("small-sfx-base", "small-sfx")}
 SR_FALLBACK = 44100
  
 def to_numpy_audio(audio):
