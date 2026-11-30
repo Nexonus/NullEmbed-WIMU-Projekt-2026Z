@@ -45,6 +45,7 @@ def main(argv=None):
     ap.add_argument("--no-posttrained", action="store_true")
     ap.add_argument("--prompts", default=None)
     ap.add_argument("--out", default="runs_sa3")
+    ap.add_argument("--apg-scale", type=float, default=1.0, help="1.0 = full APG (SA3 default), 0.0 = vanilla CFG") # This is a pretty late find, but WH2 and Wh3 runs were running with APG enabled.
     args = ap.parse_args(argv)
  
     cfgs = [float(c) for c in args.cfgs.split(",")]
@@ -55,6 +56,9 @@ def main(argv=None):
     rows = pd.read_csv(manifest).to_dict("records") if os.path.exists(manifest) else []
     done = {r["path"] for r in rows if os.path.exists(r["path"])}
     null_tag = "neg" if args.negative else "default"
+
+    gtag = "apg" if args.apg_scale == 1.0 else ("cfg" if args.apg_scale == 0.0 else f"apg{args.apg_scale:g}")
+    tag = f"{ckpt}_{null_tag}_{gtag}_{pid}_cfg{c:g}_s{seed}"
  
     for domain in args.domains.split(","):
         base_name, post_name = CKPTS[domain]
@@ -79,10 +83,10 @@ def main(argv=None):
                             continue
                         t0 = time.perf_counter()
                         with torch.inference_mode():
-                            audio = call_generate(model, sig, prompt=prompt, duration=args.duration, steps=steps, cfg_scale=c, seed=seed, negative_prompt=args.negative)
+                            audio = call_generate(model, sig, prompt=prompt, duration=args.duration, steps=steps, cfg_scale=c, apg_scale=args.apg_scale, seed=seed, negative_prompt=args.negative) # Added APG option here.
                         el = time.perf_counter() - t0
                         sf.write(path, to_numpy_audio(audio), sr)
-                        rows.append(dict(model=ckpt, regime=regime, null=null_tag, prompt_id=pid, domain=dom, specificity=spec, prompt=prompt, cfg=c, seed=seed, steps=steps, path=path, elapsed_s=round(el, 2)))
+                        rows.append(dict(model=ckpt, regime=regime, null=null_tag, prompt_id=pid, domain=dom, guidance=gtag, apg_scale=args.apg_scale, specificity=spec, prompt=prompt, cfg=c, seed=seed, steps=steps, path=path, elapsed_s=round(el, 2))) # Also added the param.
                         print(f"{tag}  {el:.1f}s")
                         if len(rows) % 10 == 0:
                             pd.DataFrame(rows).to_csv(manifest, index=False)
