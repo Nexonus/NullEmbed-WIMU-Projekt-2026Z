@@ -1,0 +1,21 @@
+{
+ "real": "/kaggle/input/datasets/nexreon/v-a-harpies-witchhouse-reference/V-A-Harpies-Dataset",
+ "manifest": "/kaggle/input/datasets/nexreon/sa3-wh3-runs/runs_sa3_wh3/manifest.csv",
+ "win": 10,
+ "out": "kad_sa3_wh3",
+ "seed": 0,
+ "regime": "base",
+ "gen_dir": "/kaggle/input/datasets/nexreon/sa3-wh3-runs/runs_sa3_wh3",
+ "pool": [
+  "wh=ablate,desc,alias"
+ ],
+ "all_cfg": true,
+ "min_clips": 16,
+ "ref_from": null,
+ "cleanup": true,
+ "by_prompt": false,
+ "only_by_prompt": false,
+ "kadtk": "/tmp/venvs/kad/bin/kadtk",
+ "run": true,
+ "model": "MERT-v1-95M-6"
+}

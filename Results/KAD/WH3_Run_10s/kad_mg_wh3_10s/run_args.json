@@ -1,0 +1,21 @@
+{
+ "real": null,
+ "manifest": "/kaggle/input/datasets/nexreon/mg-wh3-runs/runs_musicgen_wh3/manifest.csv",
+ "win": 10,
+ "out": "kad_mg_wh3",
+ "seed": 0,
+ "regime": "base",
+ "gen_dir": "/kaggle/input/datasets/nexreon/mg-wh3-runs/runs_musicgen_wh3",
+ "pool": [
+  "wh=ablate,desc,alias"
+ ],
+ "all_cfg": true,
+ "min_clips": 16,
+ "ref_from": "kad_sa3_wh3",
+ "cleanup": true,
+ "by_prompt": false,
+ "only_by_prompt": false,
+ "kadtk": "/tmp/venvs/kad/bin/kadtk",
+ "run": true,
+ "model": "MERT-v1-95M-6"
+}

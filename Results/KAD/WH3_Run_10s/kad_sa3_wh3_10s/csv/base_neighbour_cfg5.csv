@@ -1,0 +1,2 @@
+model,baseline,eval,score,time
+MERT-v1-95M-6,kad_sa3_wh3/ref_A,kad_sa3_wh3/gen/base_neighbour_cfg5,4.751753807067871,1796040391.0562122

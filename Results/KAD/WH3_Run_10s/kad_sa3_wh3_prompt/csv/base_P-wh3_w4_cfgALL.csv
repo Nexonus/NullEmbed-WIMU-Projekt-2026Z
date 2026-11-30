@@ -1,0 +1,2 @@
+model,baseline,eval,score,time
+MERT-v1-95M-6,kad_sa3_wh3/ref_A,kad_sa3_wh3_prompt/gen/base_P-wh3_w4_cfgALL,6.832146644592285,1796043691.5240934
