@@ -1,0 +1,2 @@
+model,baseline,eval,score,time
+MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_10s/gen/base_POOL-wh_cfg5,7.4494123458862305,1796001020.860652
