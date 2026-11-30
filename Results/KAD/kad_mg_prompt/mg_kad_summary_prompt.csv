@@ -1,0 +1,16 @@
+group,model,baseline,eval,score,time
+floor_B_vs_A,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_sa3_10s/ref_B,0.6627202033996582,1796002596.062632
+base_P-wh2_b1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_b1_cfgALL,6.249785423278809,1796002636.836398
+base_P-wh2_b2_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_b2_cfgALL,5.011272430419922,1796002677.423414
+base_P-wh2_b3_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_b3_cfgALL,4.469573497772217,1796002718.306637
+base_P-wh2_b4_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_b4_cfgALL,5.497634410858154,1796002759.5056424
+base_P-wh2_b5_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_b5_cfgALL,6.298732757568359,1796002800.7265477
+base_P-wh2_c1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_c1_cfgALL,7.175815105438232,1796002841.8835092
+base_P-wh2_k1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_k1_cfgALL,8.527362823486328,1796002883.1977372
+base_P-wh2_k2_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_k2_cfgALL,6.96491003036499,1796002924.4366536
+base_P-wh2_m1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_m1_cfgALL,7.881450653076172,1796002965.4910154
+base_P-wh2_p1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_p1_cfgALL,5.489110946655273,1796003006.2838025
+base_P-wh2_t0_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_t0_cfgALL,10.301816940307615,1796003047.4009418
+base_P-wh2_t1_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_t1_cfgALL,9.20754623413086,1796003087.7433708
+base_P-wh2_t2_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_t2_cfgALL,8.325839042663574,1796003128.0900147
+base_P-wh2_t3_cfgALL,MERT-v1-95M-6,kad_sa3_10s/ref_A,kad_mg_prompt/gen/base_P-wh2_t3_cfgALL,9.168720245361328,1796003168.16812
